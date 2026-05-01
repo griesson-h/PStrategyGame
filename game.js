@@ -16,6 +16,7 @@ let highlightedCell = {
 function parseCookie() {
   const cookie = document.cookie;
   let parseFailed = false;
+  if (cookie === "") parseFailed = true;
   if (cookie.endsWith("form/")) {
     parseFailed = true;
   }
@@ -23,7 +24,7 @@ function parseCookie() {
     window.location.replace("./index.html")
     return;
   };
-  serverURL = cookie.slice(5);
+  serverURL = "http://" + cookie.slice(cookie.startsWith("form/http://") ? 13 : 5, cookie.endsWith("/") ? cookie.length - 1 : cookie.length);
   console.log(serverURL);
 }
 
