@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PSG beta</title>
+    <script src="src/serverapi.js"></script>
+    <script src="src/game.js"></script>
+    <script src="src/gridcanvas.js"></script>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1>PSG beta</h1>
+    <div class="game">
+      <canvas width="750" height="750" id="gamec"></canvas>
+      <div id="debugbox" class="infobox">
+        <p id="zoom">Zoom: 1</p>
+        <p id="zoomx">ZoomX: 0</p>
+        <p id="zoomy">ZoomY: 0</p>
+        <p id="highlighted"></p>
+        <div id="cellinfo"></div>
+        <button type="button" onclick="testBuildCity()">Build</button>
+        <button type="button" onclick="testDestroyCity()">Destroy</button>
+      </div>
+    </div>
+    <script src="game.js"></script>
+  </body>
+</html>

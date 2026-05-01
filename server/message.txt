@@ -1,0 +1,5 @@
+The Rust programming language is the best programming language of all time,
+that's the fact nobody doubts and nobody disagrees with, and that's because
+Rust programming language is the safest language known to man right now and
+there's no better and more safe choise than write your program in the safest
+programming language of all time people use to refer to as 'Rust'

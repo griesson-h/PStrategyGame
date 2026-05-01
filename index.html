@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PSG main</title>
+  </head>
+  <body>
+    <!-- <h1>P strategy game</h1> -->
+    <image src="assets/placeholder-logo.png" width="500" height="250"></image>
+    <br>
+    <i>(placeholder logo)</i>
+    <br><br>
+    <form id="form">
+      <label for="server-url">Server: </label>
+      <input type="text" id="server-url" name="server-url" value=""><br><br>
+      <input type="submit" value="connect"><br><br>
+      <script>
+        function localy() {
+          document.cookie = `form/http://localhost:6969`;
+          window.location.href = "./game.html";
+        }
+      </script>
+      <i>or</i><br><br>
+      <button type="button" onclick="localy()">connect localy</button>
+    </form>
+    <script>
+      const form = document.getElementById("form");
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const server_url = document.getElementById("server-url").value;
+        document.cookie = `form/${server_url}`;
+        window.location.href = "./game.html";
+      }
+    </script>
+  </body>
+</html>
+
