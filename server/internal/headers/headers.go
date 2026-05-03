@@ -35,6 +35,11 @@ func isValidToken(str string) bool {
 	return true;
 }
 
+func (h *Headers) Has(what string) bool {
+	_, has := (*h)[strings.ToLower(what)];
+	return has;
+}
+
 func (h *Headers) Get(what string) string {
 	return (*h)[strings.ToLower(what)];
 }

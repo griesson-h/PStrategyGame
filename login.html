@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PSG login</title>
+    <script src="common.js"></script>
+  </head>
+  <body>
+    <form id="login-form">
+      <br><br>
+      <label for="user">username: </label>
+      <input type="text" id="user" name="user" value=""><br><br>
+      <label for="password">password: </label>
+      <input type="password" id="password" name="password" value=""><br><br>
+      <input type="submit" name="login" value="log in">
+      <input type="submit" name="sign up" value="sign up">
+    </form>
+    <script>
+      const form = document.getElementById("login-form");
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const method = e.submitter.attributes.name.nodeValue;
+        const server = readCookie("PSG-server-url");
+        if (server === null) {
+          window.location.replace("./index.html")
+          return;
+        }
+        const rawauth = document.getElementById("user").value + ":" + document.getElementById("password").value;
+        const auth = btoa(rawauth);
+        if (method === "login") {
+          console.log("заходим");
+          // хенлить логин
+        } else if (method === "sign up") {
+          console.log("регистрим");
+          const req = {
+            method: "POST",
+            headers: {
+              "Authorization" : "Basic " + auth,
+            },
+          };
+          await fetch(`http://${server}/players`, req); // TODO: если оно фейлит делать что-то больше чем плакать об этом
+          // TODO: юзать айди вместо юзера напрямую
+          createCookie("PSG-User", document.getElementById("user").value, 0);
+          window.location.href = "./game.html";
+          // хендлить регистрацию
+        }
+      }
+    </script>
+  </body>
+</html>

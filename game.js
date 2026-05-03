@@ -6,7 +6,9 @@ serverURL = "http://localhost:6969"
 //const gridLength = canvas.width / 50;
 var gridLength = 16;
 var gridWidth = 16;
-var cellLength = 50;
+var gridPixelsLength = 0;
+var gridPixelsWidth = 0;
+var cellLength = 25;
 let isMouseDown = true;
 let highlightedCell = {
   row: -1,
@@ -14,17 +16,12 @@ let highlightedCell = {
 };
 
 function parseCookie() {
-  const cookie = document.cookie;
-  let parseFailed = false;
-  if (cookie === "") parseFailed = true;
-  if (cookie.endsWith("form/")) {
-    parseFailed = true;
-  }
-  if (parseFailed) {
+  const url = readCookie("PSG-server-url");
+  if (url === null) {
     window.location.replace("./index.html")
     return;
   };
-  serverURL = "http://" + cookie.slice(cookie.startsWith("form/http://") ? 13 : 5, cookie.endsWith("/") ? cookie.length - 1 : cookie.length);
+  serverURL = "http://" + url.slice(url.startsWith("http://") ? 7 : 0, url.endsWith("/") ? url.length - 1 : url.length);
   console.log(serverURL);
 }
 

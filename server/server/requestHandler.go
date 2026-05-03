@@ -9,6 +9,7 @@ import (
 	"psg-backend/internal/request"
 	"psg-backend/internal/response"
 	"strconv"
+	"strings"
 )
 
 func handler(w *response.Writer, req *request.Request) {
@@ -30,6 +31,7 @@ func handler(w *response.Writer, req *request.Request) {
 	case "OPTIONS":
 		w.WriteStatusLine(response.StatusSuccess);
 		h.Replace("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PATCH");
+		h.Replace("Access-Control-Allow-Headers", "authorization")
 		w.AssignHeaders(h);
 		w.WriteHeaders()
 		return;
@@ -144,11 +146,75 @@ func handleGET(w *response.Writer, req *request.Request, h *headers.Headers) {
 }
 
 func handlePOST(w *response.Writer, req *request.Request, h *headers.Headers) {
-	// TODO: имлементировать это говно
+	target, err := url.Parse(req.RequestLine.RequestTarget);
+	if err != nil {
+		WriteBadRequest(w);
+		return;
+	}
+
+	switch (target.EscapedPath()) {
+		case "/grid":
+			quer := target.Query()
+
+			if quer.Has("length") {
+				WriteForbidden(w);
+				return;
+			}
+			if quer.Has("width") {
+				WriteForbidden(w);
+				return;
+			}
+
+			if !quer.Has("X") || !quer.Has("Y") {
+				WriteForbidden(w);
+				return;
+			}
+			//X := common.StoI(quer.Get("X"));
+			//Y := common.StoI(quer.Get("Y"));
+			//PatchCell(X, Y, w, req)
+			//w.WriteStatusLine(response.StatusSuccess);
+			//h.Replace("Content-Location", "/grid");
+			//w.WriteHeaders();
+			// TODO: implement
+			w.WriteStatusLine(response.StatusNotImplemented);
+			w.WriteHeaders();
+			return;
+
+		case "/world":
+			WriteForbidden(w);
+			return;
+
+		case "/players":
+			if !req.Headers.Has("authorization") {
+				WriteBadRequest(w);
+				return;
+			}
+			
+			parts := strings.Split(req.Headers.Get("authorization"), " ");
+			if len(parts) != 2 {
+				WriteBadRequest(w);
+				return;
+			}
+			if parts[0] != "Basic" {
+				w.WriteStatusLine(response.StatusNotImplemented);
+				w.WriteHeaders();
+				return;
+			}
+			
+			SignupPlayer(parts[1]);
+			w.WriteStatusLine(response.StatusSuccess);
+			w.AssignHeaders(*h);
+			w.WriteHeaders();
+			log.Printf("Signed up: %v", parts[1]);
+
+		default:
+			Write404(w);
+			return;
+	}
 }
 
 func handlePUT(w *response.Writer, req *request.Request, h *headers.Headers) {
-	// TODO: имлементировать это говно
+	// TODO: сделать
 }
 
 func handlePATCH(w *response.Writer, req *request.Request, h *headers.Headers) {
@@ -177,7 +243,8 @@ func handlePATCH(w *response.Writer, req *request.Request, h *headers.Headers) {
 			}
 			X := common.StoI(quer.Get("X"));
 			Y := common.StoI(quer.Get("Y"));
-			PatchCell(X, Y, w, req)
+			err := PatchCell(X, Y, w, req)
+			if err != nil {return;}
 			w.WriteStatusLine(response.StatusSuccess);
 			h.Replace("Content-Location", "/grid");
 			w.WriteHeaders();

@@ -2,8 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"psg-backend/common"
@@ -36,12 +36,12 @@ type World struct {
 	Grid [][]Cell;
 }
 
-func PatchCell(X int, Y int, w *response.Writer, req *request.Request) {
+func PatchCell(X int, Y int, w *response.Writer, req *request.Request) error {
 	if X < 0 || Y < 0 || X >= int(world.GridLength) || Y >= int(world.GridWidth) {
 		log.Printf("client attempted to get cell out of range");
 		w.WriteStatusLine(response.StatusNotFound);
 		w.WriteHeaders();
-		return;
+		return errors.New("out of range");
 	}
 
 	var fields map[string]json.RawMessage;
@@ -59,9 +59,10 @@ func PatchCell(X int, Y int, w *response.Writer, req *request.Request) {
 		if err != nil {
 			log.Printf("error marshaling json: %v", err);
 			WriteInternalFailure(w)
-			return;
+			return nil;
 		}
 	}
+	return nil;
 }
 
 func initChecks(args []string) {
@@ -112,21 +113,36 @@ func initChecks(args []string) {
 		f.Close()
 	}
 
-	worldJSON, err := os.Open(worldf + "/world.json");
-	if err != nil {
-		log.Fatalf("error while opening world.json: %v", err);
+	// players
+	Players = []Player{};
+	if !common.FileExists("./players") {
+		os.Mkdir("./players", os.ModePerm);
 	}
-	data, err := io.ReadAll(worldJSON);
-	if err != nil {
-		log.Fatalf("error reading world.json: %v", err);
+
+	if regenarateFlag || !common.FileExists("./players/players.json") {
+		f, err := os.Create("./players/players.json")
+		if err != nil {
+			log.Printf("error while creating file: %v", err);
+		}
+		f.Truncate(0);
+		encoded, err := json.Marshal(Players);
+		if err != nil {
+			log.Printf("error while encoding into json: %v", err);
+		}
+		f.WriteAt(encoded, 0);
+		f.Close();
 	}
-	err = json.Unmarshal(data, &world);
-	if err != nil {
-		log.Fatalf("error unmarshaling world.json: %v", err);
-	}
+
+
+	// world
+	common.UnmarshalJSON(worldf + "/world.json", &world);
+
+	// players
+	common.UnmarshalJSON("./players/players.json", &Players);
 }
 
 func ExitChecks() {
+	// world.json
 	worldJSON, err := os.Create(worldf + "/world.json");
 	if err != nil {
 		log.Fatalf("error while opening world.json: %v", err);
@@ -139,5 +155,6 @@ func ExitChecks() {
 	if err != nil {
 		log.Printf("error while encoding into json: %v", err);
 	}
+
 	worldJSON.Close();
 }

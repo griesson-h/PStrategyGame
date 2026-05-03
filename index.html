@@ -2,6 +2,7 @@
 <html>
   <head>
     <title>PSG main</title>
+    <script src="common.js"></script>
   </head>
   <body>
     <!-- <h1>P strategy game</h1> -->
@@ -15,8 +16,8 @@
       <input type="submit" value="connect"><br><br>
       <script>
         function localy() {
-          document.cookie = `form/http://localhost:6969`;
-          window.location.href = "./game.html";
+          createCookie("PSG-server-url", "localhost:6969", 0);
+          window.location.href = "./login.html";
         }
       </script>
       <i>or</i><br><br>
@@ -27,8 +28,8 @@
       form.onsubmit = (e) => {
         e.preventDefault();
         const server_url = document.getElementById("server-url").value;
-        document.cookie = `form/${server_url}`;
-        window.location.href = "./game.html";
+        createCookie("PSG-server-url", server_url, 0);
+        window.location.href = "./login.html";
       }
     </script>
   </body>

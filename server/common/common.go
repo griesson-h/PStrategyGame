@@ -1,10 +1,13 @@
 package common
 
 import (
+	"encoding/json"
 	"io"
 	"log"
+	"math/rand"
 	"os"
 	"strconv"
+	"strings"
 )
 
 func WriteBuf(w io.Writer, b []byte) {
@@ -28,4 +31,37 @@ func StoI(str string) int {
 		return -1;
 	}
 	return i;
+}
+
+func ConvertNumberToAlphabetThingy(num int) string {
+	nums := strconv.Itoa(num);
+	runearr := make([]rune, 0);
+	for _, d := range nums {
+		runearr = append(runearr, d + 17)
+	}
+	return string(runearr);
+}
+
+func RandIntString(len int) string {
+	intslice := rand.Perm(len);
+	strb := strings.Builder{};
+	for _, d := range intslice {
+		strb.WriteString(strconv.Itoa(d));
+	}
+	return strb.String();
+}
+
+func UnmarshalJSON(path string, object any) {
+	f, err := os.Open(path);
+	if err != nil {
+		log.Fatalf("error while opening world.json: %v", err);
+	}
+	data, err := io.ReadAll(f);
+	if err != nil {
+		log.Fatalf("error reading world.json: %v", err);
+	}
+	err = json.Unmarshal(data, &object);
+	if err != nil {
+		log.Fatalf("error unmarshaling world.json: %v", err);
+	}
 }

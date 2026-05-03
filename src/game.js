@@ -40,8 +40,14 @@ const TerrainNames = new Map([
 async function refreshGrid() {
   let world = await getWorld();
   gameGrid = world.Grid;
-  gridLength = world.Length;
-  gridWidth = world.Width;
+  gridLength = world.GridLength;
+  gridWidth = world.GridWidth;
+  cellLength = canvas.height / gridLength;
+  //gridPixelsLength = gridLength * cellLength;
+  //gridPixelsWidth = gridWidth * cellLength;
+  //console.log(gridLength, " ", gridWidth);
+  //console.log(gridWidth * cellLength, " ", gridLength * cellLength)
+  //console.log(gridPixelsLength, " ", gridPixelsWidth);
 //  for (let i = 0; i < gridLength; ++i) {
 //    gameGrid[i] = [];
 //    for (let j = 0; j < gridLength; ++j) {
@@ -68,6 +74,10 @@ async function mousedownHandler(mouse) {
       const row = Math.floor(Y / cellLength);
       const column = Math.floor(X / cellLength);
 
+      if (row    <  0 || row    >= gridWidth
+       || column <  0 || column >= gridLength)
+        return;
+
       highlightedCell.row = row;
       highlightedCell.column = column;
 
@@ -93,9 +103,10 @@ async function testBuildCity() {
     },
     body: `{ "Building": ${Building.HOUSE} }`
   }
+  gameGrid[highlightedCell.column][highlightedCell.row].Building = Building.HOUSE;
+  drawGrid();
   await fetch(`${serverURL}/grid?X=${highlightedCell.column}&Y=${highlightedCell.row}`, req);
   await refreshGrid();
-  drawGrid();
 }
 
 async function testDestroyCity() {
@@ -106,7 +117,8 @@ async function testDestroyCity() {
     },
     body: `{ "Building": ${Building.NOTHING} }`
   }
+  gameGrid[highlightedCell.column][highlightedCell.row].Building = Building.NOTHING;
+  drawGrid();
   await fetch(`${serverURL}/grid?X=${highlightedCell.column}&Y=${highlightedCell.row}`, req);
   await refreshGrid();
-  drawGrid();
 }

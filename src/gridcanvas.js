@@ -113,6 +113,10 @@ function drawGrid() {
       modCellLength = cellLength * Zoom.zoom;
       const X0 = scale(cellLength * column, cellLength * row).X;
       const Y0 = scale(cellLength * column, cellLength * row).Y;
+      if (X0 + modCellLength < 0 || X0 + modCellLength > canvas.length
+       || Y0 + modCellLength < 0 || Y0                 > canvas.height)
+        return;
+
       const sprite = new Image();
 
       // TODO: do the borders normally
@@ -169,11 +173,11 @@ async function middleMouseButton() {
         if (Zoom.X < 0)
           Zoom.X = 0
         else if (Zoom.X > canvas.width)
-          Zoom.X = canvas.width
+          Zoom.X = canvas.width;
         if (Zoom.Y < 0)
           Zoom.Y = 0
         else if (Zoom.Y > canvas.height)
-          Zoom.Y = canvas.height
+          Zoom.Y = canvas.height;
 
         console.log(pos)
 
@@ -197,8 +201,8 @@ function wheelHandler(wheel) {
   let Y = scale(wheel.offsetX, wheel.offsetY, -1).Y;
   if (X <= 0) X = 0;
   else if (X >= canvas.width) X = 0;
-  if (Y <= 0) X = 0;
-  else if (Y >= canvas.width) X = 0;
+  if (Y <= 0) Y = 0;
+  else if (Y >= canvas.height) Y = 0;
 
   const direction = Math.sign(wheel.wheelDeltaY)
 
