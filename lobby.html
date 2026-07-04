@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PSG Lobby</title>
+    <script src="common.js"></script>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1 style="text-align: center">Waiting room</h1>
+    <div style="display: flex; align-self: start">
+      <div class="alignCenter" style="margin-right: 100px">
+        <h2>Players</h2>
+        <ul id="players-online">
+        </ul>
+      </div>
+      <div class="alignCenter" style="margin: 100px">
+      </div>
+      <div class="alignCenter" style="margin: 100px">
+      </div>
+    </div>
+    <audio id="musicPlayer" src="assets/castle_funk_long.ogg"></audio>
+    <button id="playButton" onclick="play()">Play music</button>
+
+    <script src="lobby.js"></script>
+  </body>
+</html>

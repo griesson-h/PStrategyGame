@@ -15,6 +15,7 @@ const (
 	StatusCreated = 201
 
 	StatusBadRequest = 400
+	StatusUnauthorized = 401
 	StatusNotFound = 404
 	StatusForbidden = 403
 	StatusMethodNotAllowed = 405
@@ -33,6 +34,7 @@ var statusReasonPhraseMap = map[StatusCode]string{
 	StatusCreated: "Created",
 
 	StatusBadRequest: "Bad Request",
+	StatusUnauthorized: "Unauthorized",
 	StatusNotFound: "Not Found",
 	StatusForbidden: "Forbidden",
 	StatusMethodNotAllowed: "Method Not Allowed",
@@ -58,6 +60,7 @@ const (
 type Writer struct {
 	Buffer *bytes.Buffer
 	Headers headers.Headers
+	AllowOrigin string
 	status WriterStatus
 }
 
@@ -116,7 +119,6 @@ func (w *Writer) DefaultHeaders() (headers.Headers) {
 	h := headers.NewHeaders();
 	h.Replace("Connection", "keep-alive");
 	h.Replace("Content-Type", "text/plain");
-	h.Replace("Access-Control-Allow-Origin", "*")
 	return h;
 }
 
@@ -128,7 +130,7 @@ func (w *Writer) WriteHeaders() {
 	if w.status != WriterStatusStatusLine {
 		log.Printf("attempted to write headers out of order")
 	}
-	w.Headers.Replace("Access-Control-Allow-Origin", "*");
+	w.Headers.Replace("Access-Control-Allow-Origin", w.AllowOrigin);
 	w.status = WriterStatusHeaders;
 	for key, value := range w.Headers {
 		common.WriteBuf(w.Buffer, []byte(key + ": " + value + "\r\n"));

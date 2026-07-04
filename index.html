@@ -3,6 +3,7 @@
   <head>
     <title>PSG main</title>
     <script src="common.js"></script>
+    <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <!-- <h1>P strategy game</h1> -->
@@ -10,14 +11,17 @@
     <br>
     <i>(placeholder logo)</i>
     <br><br>
-    <form id="form">
+    <form style="text-align: center" id="form">
+      <br><br>
       <label for="server-url">Server: </label>
       <input type="text" id="server-url" name="server-url" value=""><br><br>
+      <div id="errbox" style="color: #992222; font-size: 15px"></div>
       <input type="submit" value="connect"><br><br>
       <script>
         function localy() {
           createCookie("PSG-server-url", "localhost:6969", 0);
-          window.location.href = "./login.html";
+          askServerWhereToGo()
+          //window.location.href = "./login.html";
         }
       </script>
       <i>or</i><br><br>
@@ -25,11 +29,22 @@
     </form>
     <script>
       const form = document.getElementById("form");
-      form.onsubmit = (e) => {
+      const errbox = document.getElementById("errbox");
+
+      form.onsubmit = async (e) => {
         e.preventDefault();
         const server_url = document.getElementById("server-url").value;
-        createCookie("PSG-server-url", server_url, 0);
-        window.location.href = "./login.html";
+        await fetch(`http://${server_url}`, {method: "OPTIONS"})
+              .then(async res => {
+                console.log(res.headers);
+                if (!res.ok) {
+                  errbox.innerHTML = `<i>Server is found, but recieved an unexpected status (HTTP ${res.status} ${res.statusText})</i><br><br>`
+                }
+                createCookie("PSG-server-url", server_url, 0);
+                askServerWhereToGo()
+              })
+              .catch(() => {errbox.innerHTML = "<i>Server is not found</i><br><br>"})
+        //window.location.href = "./login.html";
       }
     </script>
   </body>

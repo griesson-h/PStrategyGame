@@ -7,6 +7,21 @@ body {
   justify-content: center;
 }
 
+.alignCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+
+.alignLeft {
+  display: flex;
+  flex-direction: row;
+  /*text-align: center;*/
+  justify-content: left;
+}
+
 .game {
   display: flex;
   flex-direction: row;

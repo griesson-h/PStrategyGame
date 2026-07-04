@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/url"
 	"psg-backend/common"
@@ -14,7 +15,8 @@ import (
 
 func handler(w *response.Writer, req *request.Request) {
 	h := w.DefaultHeaders();
-	h.Replace("Access-Control-Allow-Origin", "*")
+	w.AllowOrigin = "*"; // temp
+
 	switch (req.RequestLine.Method) {
 	case "GET":
 		handleGET(w, req, &h);
@@ -28,10 +30,15 @@ func handler(w *response.Writer, req *request.Request) {
 	case "PATCH":
 		handlePATCH(w, req, &h);
 		return;
+	case "DELETE":
+		handleDELETE(w, req, &h);
+		return;
 	case "OPTIONS":
 		w.WriteStatusLine(response.StatusSuccess);
-		h.Replace("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PATCH");
-		h.Replace("Access-Control-Allow-Headers", "authorization")
+		h.Replace("Access-Control-Allow-Methods", "POST, PATCH, PUT, GET, OPTIONS, PATCH, DELETE");
+		h.Replace("Access-Control-Allow-Headers", "authorization");
+		h.Replace("Access-Control-Expose-Headers", "PSG-Game-State");
+		h.Replace("PSG-Game-State", string(world.ServerState.InitState));
 		w.AssignHeaders(h);
 		w.WriteHeaders()
 		return;
@@ -57,6 +64,13 @@ func WriteForbidden(w *response.Writer) {
 
 func Write404(w *response.Writer) {
 	w.WriteStatusLine(response.StatusNotFound);
+	w.WriteHeaders();
+}
+
+func WriteUnauthorized(w *response.Writer, addInfo string) {
+	w.WriteStatusLine(response.StatusUnauthorized);
+	w.Headers.Set("Access-Control-Expose-Headers", "WWW-Authenticate");
+	w.Headers.Replace("WWW-Authenticate", "Basic realm=\""+addInfo+"\"")
 	w.WriteHeaders();
 }
 
@@ -102,6 +116,31 @@ func WriteCell(X int, Y int, w *response.Writer, h *headers.Headers) {
 	w.WriteBody(data);
 }
 
+func getAuthFromRequest(w *response.Writer, req *request.Request) (*Player, string, string, error) {
+	if !req.Headers.Has("authorization") {
+		WriteBadRequest(w);
+		return nil, "", "",errors.New("");
+	}
+	
+	parts := strings.Split(req.Headers.Get("authorization"), " ");
+	if len(parts) != 2 {
+		WriteBadRequest(w);
+		return nil, "", "",errors.New("");
+	}
+	if parts[0] != "Basic" {
+		w.WriteStatusLine(response.StatusNotImplemented);
+		w.WriteHeaders();
+		return nil, "", "",errors.New("");
+	}
+	auth := parts[1];
+	player, playerJSON, found := LookUpPlayer(auth);
+	if !found {
+		WriteUnauthorized(w, "Incorrect password or username");
+		return nil, "", "",errors.New("");
+	}
+	return player, playerJSON, player.Auth, nil;
+}
+
 func handleGET(w *response.Writer, req *request.Request, h *headers.Headers) {
 	target, err := url.Parse(req.RequestLine.RequestTarget);
 	if err != nil {
@@ -111,19 +150,24 @@ func handleGET(w *response.Writer, req *request.Request, h *headers.Headers) {
 
 	switch (target.EscapedPath()) {
 		case "/grid":
+			_,_,_,err := getAuthFromRequest(w, req);
+			if err != nil {
+				return;
+			}
+
 			quer := target.Query()
 
 			if quer.Has("length") {
-					w.WriteStatusLine(response.StatusSuccess);
-					w.WriteHeaders();
-					w.WriteBody([]byte(strconv.Itoa(int(world.GridLength))));
-					return;
+				w.WriteStatusLine(response.StatusSuccess);
+				w.WriteHeaders();
+				w.WriteBody([]byte(strconv.Itoa(int(world.GridLength))));
+				return;
 			}
 			if quer.Has("width") {
-					w.WriteStatusLine(response.StatusSuccess);
-					w.WriteHeaders();
-					w.WriteBody([]byte(strconv.Itoa(int(world.GridWidth))));
-					return;
+				w.WriteStatusLine(response.StatusSuccess);
+				w.WriteHeaders();
+				w.WriteBody([]byte(strconv.Itoa(int(world.GridWidth))));
+				return;
 			}
 
 			if !quer.Has("X") || !quer.Has("Y") {
@@ -136,9 +180,29 @@ func handleGET(w *response.Writer, req *request.Request, h *headers.Headers) {
 			return;
 
 		case "/world":
+			_,_,_,err := getAuthFromRequest(w, req);
+			if err != nil {
+				return;
+			}
+
 			WriteJSON(world, w, h);
 			return;
 
+		case "/sessions":
+
+			// you have to be logged onto A account to see who are playing
+			_,_,_,err := getAuthFromRequest(w, req);
+			if err != nil {
+				return;
+			}
+			
+			json := ActivePlayersJSON();
+
+			w.WriteStatusLine(response.StatusSuccess);
+			w.WriteHeaders();
+			w.WriteBody(json);
+			return;
+			
 		default:
 			Write404(w);
 			return;
@@ -154,6 +218,11 @@ func handlePOST(w *response.Writer, req *request.Request, h *headers.Headers) {
 
 	switch (target.EscapedPath()) {
 		case "/grid":
+			_,_,_,err := getAuthFromRequest(w, req);
+			if err != nil {
+				return;
+			}
+
 			quer := target.Query()
 
 			if quer.Has("length") {
@@ -184,6 +253,19 @@ func handlePOST(w *response.Writer, req *request.Request, h *headers.Headers) {
 			WriteForbidden(w);
 			return;
 
+		case "/session":
+			player, playerJSON, _, err := getAuthFromRequest(w, req);
+			if err != nil {
+				return; // things should have been already handeled
+			}
+			StartSession(*player);
+
+			w.WriteStatusLine(response.StatusSuccess);
+			w.AssignHeaders(*h);
+			w.WriteHeaders();
+			w.WriteBody([]byte(playerJSON));
+			return;
+
 		case "/players":
 			if !req.Headers.Has("authorization") {
 				WriteBadRequest(w);
@@ -200,9 +282,31 @@ func handlePOST(w *response.Writer, req *request.Request, h *headers.Headers) {
 				w.WriteHeaders();
 				return;
 			}
+
+			auth := parts[1];
+			name, err := common.AuthParseName(auth);
+			if err != nil {
+				WriteInternalFailure(w);
+				return;
+			}
+			if name == "" {
+				WriteUnauthorized(w, "Username is empty");
+				return;
+			}
+
+			_, found := LookUpPlayerByUser(name);
+			if found {
+				WriteUnauthorized(w, "Username is already taken");
+				return;
+			}
 			
-			SignupPlayer(parts[1]);
-			w.WriteStatusLine(response.StatusSuccess);
+			
+			err = SignupPlayer(auth);
+			if err != nil {
+				WriteInternalFailure(w);
+				return;
+			}
+			w.WriteStatusLine(response.StatusCreated);
 			w.AssignHeaders(*h);
 			w.WriteHeaders();
 			log.Printf("Signed up: %v", parts[1]);
@@ -257,5 +361,33 @@ func handlePATCH(w *response.Writer, req *request.Request, h *headers.Headers) {
 		default:
 			Write404(w);
 			return;
+	}
+}
+
+func handleDELETE(w *response.Writer, req *request.Request, h *headers.Headers) {
+	target, err := url.Parse(req.RequestLine.RequestTarget);
+	if err != nil {
+		WriteBadRequest(w);
+		return;
+	}
+
+	switch (target.EscapedPath()) {
+	case "/session":
+		player, _, _, err := getAuthFromRequest(w, req);
+		if err != nil {
+			return;
+		}
+		err = DeleteSession(*player);
+		if err != nil {
+			WriteUnauthorized(w, "Incorrect password or username");
+			return;
+		}
+		w.WriteStatusLine(response.StatusSuccess);
+		w.WriteHeaders();
+		return;
+
+	default:
+		Write404(w);
+		return;
 	}
 }

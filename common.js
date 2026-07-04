@@ -27,3 +27,32 @@ function eraseCookie(name) {
 	createCookie(name,"",-1);
 }
 
+async function askServerWhereToGo() {
+  //window.location.href = "./game.html";
+  const server = readCookie("PSG-server-url");
+  if (server === null || server === "") {
+    window.location.replace("./index.html")
+  }
+  await fetch(`http://${server}`, {
+          method: "OPTIONS"
+        })
+        .then(res => {
+          console.log(res.headers);
+          switch (res.headers.get("PSG-Game-State")) {
+            case "preparing":
+              window.location.href = "./lobby.html"
+              break;
+            case "game":
+              window.location.href = "./game.html"
+              break;
+            case "wait":
+              window.location.href = "./wait.html"
+              break;
+            default: console.log("the server is trolling huh")
+          }
+        })
+        .catch(err => {
+          console.log("error while trying to reach the server:", err);
+        })
+}
+

@@ -38,6 +38,7 @@ const TerrainNames = new Map([
 ])
 
 async function refreshGrid() {
+  // TODO: чтоб начиналось с 12 клетками видно и приближать до 8 или 6 клеток
   let world = await getWorld();
   gameGrid = world.Grid;
   gridLength = world.GridLength;
@@ -64,7 +65,7 @@ async function refreshGrid() {
 
 async function mousedownHandler(mouse) {
   isMouseDown = true;
-  console.log(mouse);
+  //console.log(mouse);
   const buttonID = mouse.which;
   switch (buttonID) {
     case 1: {
@@ -122,3 +123,4 @@ async function testDestroyCity() {
   await fetch(`${serverURL}/grid?X=${highlightedCell.column}&Y=${highlightedCell.row}`, req);
   await refreshGrid();
 }
+

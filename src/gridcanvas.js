@@ -122,7 +122,7 @@ function drawGrid() {
       // TODO: do the borders normally
       ctx.beginPath();
       //ctx.strokeStyle = cell.owner.color;
-      console.log(column, " ", row, " ", getCountryColor(cell.Owner));
+      //console.log(column, " ", row, " ", getCountryColor(cell.Owner));
       //ctx.lineWidth = cell.owner.id === -1 ? 1 : 5;
 
       sprite.src = Sprites.get(cell.Building);
@@ -179,7 +179,7 @@ async function middleMouseButton() {
         else if (Zoom.Y > canvas.height)
           Zoom.Y = canvas.height;
 
-        console.log(pos)
+        //console.log(pos)
 
         //console.log(Zoom.posX, " ", Zoom.posY);
         updateZoomDebugInfo();
@@ -206,7 +206,7 @@ function wheelHandler(wheel) {
 
   const direction = Math.sign(wheel.wheelDeltaY)
 
-  console.log(Zoom.zoom, " ", Zoom.X, " ", Zoom.Y);
+  //console.log(Zoom.zoom, " ", Zoom.X, " ", Zoom.Y);
   if (direction == 1 && Zoom.zoom >= 3) return;
   if (direction == -1 && Zoom.zoom <= 1) return;
   

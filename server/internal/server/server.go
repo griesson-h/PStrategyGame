@@ -51,7 +51,7 @@ func (s* Server) listen() {
 			if s.closed.Load() {
 				break;
 			}
-			log.Printf("unable to listen into connection: %v", err);
+			log.Printf("unable to listen to connection: %v", err);
 			continue; // idk we'll see
 		}
 		go s.handle(conn);

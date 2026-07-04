@@ -3,6 +3,7 @@ package headers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -42,6 +43,12 @@ func (h *Headers) Has(what string) bool {
 
 func (h *Headers) Get(what string) string {
 	return (*h)[strings.ToLower(what)];
+}
+
+func (h *Headers) Print() {
+	for head, val := range *h {
+		fmt.Printf("%v: %v\r\n", head, val);
+	}
 }
 
 func (h *Headers) Replace(what string, value string) {

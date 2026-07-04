@@ -3,6 +3,7 @@
   <head>
     <title>PSG login</title>
     <script src="common.js"></script>
+    <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <form id="login-form">
@@ -11,37 +12,97 @@
       <input type="text" id="user" name="user" value=""><br><br>
       <label for="password">password: </label>
       <input type="password" id="password" name="password" value=""><br><br>
+      <div id="errbox" style="color: #992222; font-size: 15px"></div>
       <input type="submit" name="login" value="log in">
       <input type="submit" name="sign up" value="sign up">
     </form>
     <script>
+      const server = readCookie("PSG-server-url");
+      if (server === null) {
+        window.location.replace("./index.html")
+      }
+
+      //if (readCookie("PSG-User-"+server) !== null) {
+      //  askServerWhereToGo();
+      //  //window.location.replace("./game.html");
+      //}
+    
       const form = document.getElementById("login-form");
       form.onsubmit = async (e) => {
         e.preventDefault();
         const method = e.submitter.attributes.name.nodeValue;
-        const server = readCookie("PSG-server-url");
-        if (server === null) {
-          window.location.replace("./index.html")
-          return;
-        }
         const rawauth = document.getElementById("user").value + ":" + document.getElementById("password").value;
         const auth = btoa(rawauth);
+        const req = {
+          method: "POST",
+          headers: {
+            "Authorization" : "Basic " + auth,
+          },
+        };
+
         if (method === "login") {
           console.log("заходим");
-          // хенлить логин
+          await fetch(`http://${server}/session`, req)
+                .then(res => {
+                  if (res.status === 401) {
+                    console.log(res.headers);
+                    const wwwauthen = res.headers.get("WWW-Authenticate")
+                    const msg = wwwauthen.split("\"")[1];
+                    document.getElementById("errbox").innerHTML =
+                    `<i>${msg}</i>
+                    <br><br>`
+                    return;
+                  }
+                  if (!res.ok) {
+                    document.getElementById("errbox").innerHTML =
+                    `<i>Recieved an error from the server (HTTP ${res.status} ${res.statusText})</i>
+                    <br><br>`
+                    return;
+                  }
+
+                  createCookie("PSG-User-"+server, auth, 0);
+                  askServerWhereToGo();
+                  //window.location.href = "./game.html";
+                })
+                .catch(err => {
+                  document.getElementById("errbox").innerHTML =
+                  `<i>Error while trying to reach the server</i><br>
+                  <i>${err}</i>
+                  <br><br>`
+                  return;
+                })
         } else if (method === "sign up") {
           console.log("регистрим");
-          const req = {
-            method: "POST",
-            headers: {
-              "Authorization" : "Basic " + auth,
-            },
-          };
-          await fetch(`http://${server}/players`, req); // TODO: если оно фейлит делать что-то больше чем плакать об этом
-          // TODO: юзать айди вместо юзера напрямую
-          createCookie("PSG-User", document.getElementById("user").value, 0);
-          window.location.href = "./game.html";
-          // хендлить регистрацию
+          await fetch(`http://${server}/players`, req) // TODO: если оно фейлит делать что-то больше чем плакать об этом (сделано :))
+                .then(res => {
+                  if (res.status === 401) {
+                    console.log(res.headers);
+                    const wwwauthen = res.headers.get("WWW-Authenticate")
+                    const msg = wwwauthen.split("\"")[1];
+                    document.getElementById("errbox").innerHTML =
+                    `<i>${msg}</i>
+                    <br><br>`
+                    return;
+                  }
+
+                  if (!res.ok) {
+                    document.getElementById("errbox").innerHTML =
+                    `<i>Recieved an error from the server (HTTP ${res.status} ${res.statusText})</i>
+                    <br><br>`
+                    return;
+                  };
+
+                  //createCookie("PSG-User-"+server, auth, 0);
+                  //askServerWhereToGo();
+
+                  //window.location.href = "./game.html";
+                })
+                .catch(err => {
+                  document.getElementById("errbox").innerHTML =
+                  `<i>Error while trying to reach the server</i><br>
+                  <i>${err}</i>
+                  <br><br>`
+                })
         }
       }
     </script>

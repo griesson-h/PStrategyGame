@@ -1,6 +1,7 @@
 package common
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log"
@@ -64,4 +65,12 @@ func UnmarshalJSON(path string, object any) {
 	if err != nil {
 		log.Fatalf("error unmarshaling world.json: %v", err);
 	}
+}
+
+func AuthParseName(auth string) (string, error) {
+	decoded, err := base64.StdEncoding.DecodeString(auth);
+	if err != nil {
+		return "", err;
+	}
+	return strings.Split(string(decoded), ":")[0], nil
 }

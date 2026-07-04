@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>PSG wait</title>
+    <script src="./common.js"></script>
+  </head>
+  <body>
+    <h1 style="text-align: center;font-family: DejaVu Sans Mono, monospace;">Wait a second...</h1>
+    <script>
+      const server_url = "http://" + readCookie("PSG-server-url");
+      setInterval(async () => {
+        await fetch(server_url, {
+                method: "OPTIONS"
+              })
+              .then(got => {
+                if (got.headers.get("PSG-Game-State") != "wait") {
+                  askServerWhereToGo();
+                }
+              })
+      }, 500)
+    </script>
+  </body>
+</html>
+
